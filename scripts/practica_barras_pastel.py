@@ -1,23 +1,7 @@
-# practica_barras_pastel.py — Práctica guiada 4a-bis (Python)
-# Completa los pasos marcados con TODO. Ejecuta desde la raíz del repositorio:
-#   python scripts/practica_barras_pastel.py
-#
-# Requiere: pandas, matplotlib.
-#
-# Reglas del buen gráfico que debes aplicar:
-#   - título que diga qué se muestra
-#   - ejes con unidades ("Días registrados", "Ventas (USD)")
-#   - escala desde cero en las barras
-#   - barras ordenadas por magnitud y horizontales para etiquetas largas
-#   - pastel solo con 2–4 categorías y mensaje de proporción
-#   - gráficos guardados como archivo en figuras/
 
 from pathlib import Path
-
 import matplotlib
-
-matplotlib.use("Agg")  # permite ejecutar sin pantalla
-
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.ticker import FuncFormatter
@@ -28,76 +12,124 @@ SALIDA.mkdir(exist_ok=True)
 
 
 def guardar(fig, nombre):
-    """Guarda la figura como PNG y libera la memoria."""
     fig.tight_layout()
     fig.savefig(SALIDA / f"{nombre}.png", dpi=150, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
 def main():
-    # ------------------------------------------------------------------
-    # TODO 1: carga data/ventas_diarias.csv en `ventas`
-    #         Pista: pd.read_csv("data/ventas_diarias.csv")
-    # ------------------------------------------------------------------
+    ventas = pd.read_csv("data/ventas_diarias.csv")
+    print("Dimensiones:", ventas.shape)
 
-    # ------------------------------------------------------------------
-    # TODO 2: tablas de frecuencia (absoluta y relativa) por región y sucursal
-    #         Pista: value_counts() y value_counts(normalize=True)
-    #         Verifica que las absolutas suman 280 y las relativas 1.0.
-    # ------------------------------------------------------------------
+    dias_region = ventas["region"].value_counts()
+    dias_sucursal = ventas["sucursal"].value_counts()
 
-    # ------------------------------------------------------------------
-    # TODO 3: barras de días por región
-    #         - `plot(kind="bar")`
-    #         - título, xlabel "Región", ylabel "Días registrados"
-    #         - escala desde cero (set_ylim(0, 200))
-    #         - guardar con guardar(fig, "barras_dias_region")
-    # ------------------------------------------------------------------
+    tabla_region = pd.DataFrame({
+        "dias": dias_region,
+        "proporcion": dias_region / len(ventas)
+    })
 
-    # ------------------------------------------------------------------
-    # TODO 4: barras de días por sucursal
-    #         - horizontales: `plot(kind="barh")`
-    #         - xlabel "Días registrados", xlim 0–60
-    #         - guardar con guardar(fig, "barras_dias_sucursal")
-    # ------------------------------------------------------------------
+    tabla_sucursal = pd.DataFrame({
+        "dias": dias_sucursal,
+        "proporcion": dias_sucursal / len(ventas)
+    })
 
-    # ------------------------------------------------------------------
-    # TODO 5: volumen por región y por sucursal
-    #         Pista: ventas.groupby("region")["ventas"].sum()
-    #                ventas.groupby("sucursal")["ventas"].sum()
-    #         Calcula también la venta media por día (volumen / días).
-    # ------------------------------------------------------------------
+    print("\nFrecuencia por región:\n", tabla_region.to_string())
+    print("\nFrecuencia por sucursal:\n", tabla_sucursal.to_string())
+    print("\nTotales región:\n", tabla_region.sum().to_string())
+    print("\nTotales sucursal:\n", tabla_sucursal.sum().to_string())
 
-    # ------------------------------------------------------------------
-    # TODO 6: barras de volumen
-    #         - por región: barras verticales, eje Y "Ventas (USD)",
-    #           escala desde cero y separador de miles.
-    #         - por sucursal: barras horizontales y ordenadas por magnitud,
-    #           eje X "Ventas (USD)".
-    #         - guardar "barras_volumen_region" y "barras_volumen_sucursal".
-    # ------------------------------------------------------------------
+    assert len(ventas) == 280
+    assert tabla_region["dias"].sum() == tabla_sucursal["dias"].sum() == 280
+    assert abs(tabla_region["proporcion"].sum() - 1) < 1e-10
+    assert abs(tabla_sucursal["proporcion"].sum() - 1) < 1e-10
 
-    # ------------------------------------------------------------------
-    # TODO 7: pastel de región (2 categorías)
-    #         - `plot(kind="pie", autopct="%.1f%%", startangle=90)`
-    #         - sin ylabel; título "Proporción de días por región"
-    #         - guardar "pastel_dias_region"
-    #         - En el informe: ¿aporta algo frente a las barras?
-    # ------------------------------------------------------------------
+    fig, ax = plt.subplots(figsize=(7, 4))
+    dias_region.sort_values(ascending=False).plot.bar(ax=ax, color=AZUL)
+    ax.set(
+        title="Días registrados por región",
+        xlabel="Región",
+        ylabel="Días registrados",
+        ylim=(0, 200)
+    )
+    ax.tick_params(axis="x", rotation=0)
+    guardar(fig, "barras_dias_region")
 
-    # ------------------------------------------------------------------
-    # TODO 8: pastel de sucursal (5 categorías)
-    #         - mismo esquema, con la participación por volumen
-    #         - guardar "pastel_volumen_sucursal"
-    #         - En el informe: ¿se distingue la porción mayor de la segunda?
-    # ------------------------------------------------------------------
+    fig, ax = plt.subplots(figsize=(8, 4))
+    dias_sucursal.sort_values().plot.barh(ax=ax, color=AZUL)
+    ax.set(
+        title="Días registrados por sucursal",
+        xlabel="Días registrados",
+        ylabel="Sucursal",
+        xlim=(0, 60)
+    )
+    guardar(fig, "barras_dias_sucursal")
 
-    # ------------------------------------------------------------------
-    # TODO 9: imprime las tablas de referencia y confirma los 6 gráficos
-    #         Pista: print(pd.DataFrame({...})) y un print final.
-    # ------------------------------------------------------------------
+    volumen_region = ventas.groupby("region")["ventas"].sum().sort_values(ascending=False)
+    volumen_sucursal = ventas.groupby("sucursal")["ventas"].sum().sort_values()
 
-    print(f"Listo: revisa los gráficos en {SALIDA}/")
+    comparacion = ventas.groupby("region").agg(
+        dias=("ventas", "size"),
+        ventas_usd=("ventas", "sum")
+    )
+
+    comparacion["porcentaje_dias"] = 100 * comparacion["dias"] / len(ventas)
+    comparacion["porcentaje_volumen"] = 100 * comparacion["ventas_usd"] / ventas["ventas"].sum()
+    comparacion["venta_media_por_dia"] = comparacion["ventas_usd"] / comparacion["dias"]
+
+    formato_usd = FuncFormatter(lambda x, pos: f"{x:,.0f}")
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    volumen_region.plot.bar(ax=ax, color=ORO)
+    ax.set(
+        title="Ventas totales por región",
+        xlabel="Región",
+        ylabel="Ventas (USD)"
+    )
+    ax.set_ylim(bottom=0)
+    ax.yaxis.set_major_formatter(formato_usd)
+    ax.tick_params(axis="x", rotation=0)
+    guardar(fig, "barras_volumen_region")
+
+    fig, ax = plt.subplots(figsize=(8, 4))
+    volumen_sucursal.plot.barh(ax=ax, color=ORO)
+    ax.set(
+        title="Ventas totales por sucursal",
+        xlabel="Ventas (USD)",
+        ylabel="Sucursal"
+    )
+    ax.set_xlim(left=0)
+    ax.xaxis.set_major_formatter(formato_usd)
+    guardar(fig, "barras_volumen_sucursal")
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+    dias_region.plot.pie(
+        ax=ax,
+        autopct="%.1f%%",
+        startangle=90,
+        colors=[AZUL, ORO],
+        ylabel=""
+    )
+    ax.set_title("Proporción de días registrados por región")
+    guardar(fig, "pastel_dias_region")
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    volumen_sucursal.sort_values(ascending=False).plot.pie(
+        ax=ax,
+        autopct="%.1f%%",
+        startangle=90,
+        ylabel=""
+    )
+    ax.set_title("Participación de ventas por sucursal (USD)")
+    guardar(fig, "pastel_volumen_sucursal")
+
+    print("\nVolumen por región (USD):\n", volumen_region.to_string())
+    print("\nVolumen por sucursal (USD):\n", volumen_sucursal.to_string())
+    print("\nComparación días vs. volumen:\n", comparacion.round(2).to_string())
+
+    print("\nRegión con más registros:", comparacion["dias"].idxmax())
+    print("Región con mayor venta media por registro:", comparacion["venta_media_por_dia"].idxmax())
+    print(f"\nListo: se guardaron 6 gráficos en {SALIDA}/")
 
 
 if __name__ == "__main__":
