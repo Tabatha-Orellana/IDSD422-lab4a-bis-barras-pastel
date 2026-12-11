@@ -62,3 +62,17 @@ Los scripts leen `data/ventas_diarias.csv` y deben guardar los seis gráficos en
 El informe `informe.md` con las tablas, los seis gráficos y las interpretaciones. Los criterios están en `EVALUACION.md`.
 
 *Práctica guiada 4a-bis, IDSD422, Estadística y Programación para Ciencia de Datos I, 2026-B.*
+
+## Verificación final de la práctica
+
+Se completaron las siete tareas de la práctica guiada 4a-bis:
+
+1. Tablas de frecuencia absoluta y relativa por región y sucursal.
+2. Gráficos de barras de días registrados.
+3. Cálculo y representación del volumen de ventas.
+4. Comparación entre días registrados y ventas en dólares.
+5. Gráfico circular de proporción de días por región.
+6. Gráfico circular de participación de ventas por sucursal.
+7. Interpretación final de resultados para gerencia.
+
+El análisis se implementó en Python y R para cumplir con el bonus del segundo lenguaje. Los seis gráficos están disponibles en `figuras/`, mientras que el informe se encuentra en `informe.md` y su versión PDF en `informes/`.
